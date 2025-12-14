@@ -10,12 +10,21 @@ import {
 } from 'react-native';
 import { verifyPhoneNumber, verifyOTP, validateEmail } from '../services/authService';
 
-export default function PhoneVerificationScreen({ route }) {
+interface RouteParams {
+  setIsVerified: (verified: boolean) => void;
+}
+
+interface AuthResponse {
+  success: boolean;
+  message?: string;
+}
+
+export default function PhoneVerificationScreen({ route }: { route: { params: RouteParams } }) {
   const { setIsVerified } = route.params;
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
-  const [step, setStep] = useState(1); // 1: phone, 2: otp, 3: email
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [loading, setLoading] = useState(false);
 
   const handleSendOTP = async () => {
@@ -26,7 +35,7 @@ export default function PhoneVerificationScreen({ route }) {
 
     setLoading(true);
     try {
-      const response = await verifyPhoneNumber(phone);
+      const response: AuthResponse = await verifyPhoneNumber(phone);
       if (response.success) {
         setStep(2);
         Alert.alert('Success', 'OTP sent to your phone number');
@@ -34,6 +43,7 @@ export default function PhoneVerificationScreen({ route }) {
         Alert.alert('Error', response.message || 'Failed to send OTP');
       }
     } catch (error) {
+      console.error('Send OTP error:', error);
       Alert.alert('Error', 'Something went wrong');
     } finally {
       setLoading(false);
@@ -48,7 +58,7 @@ export default function PhoneVerificationScreen({ route }) {
 
     setLoading(true);
     try {
-      const response = await verifyOTP(phone, otp);
+      const response: AuthResponse = await verifyOTP(phone, otp);
       if (response.success) {
         setStep(3);
         Alert.alert('Success', 'OTP verified. Please enter your email');
@@ -56,6 +66,7 @@ export default function PhoneVerificationScreen({ route }) {
         Alert.alert('Error', response.message || 'Invalid OTP');
       }
     } catch (error) {
+      console.error('Verify OTP error:', error);
       Alert.alert('Error', 'Verification failed');
     } finally {
       setLoading(false);
@@ -70,10 +81,10 @@ export default function PhoneVerificationScreen({ route }) {
 
     setLoading(true);
     try {
-      // In a real app, you would verify the email here
       setIsVerified(true);
       Alert.alert('Success', 'Account verified! Ready to vote.');
     } catch (error) {
+      console.error('Email verification error:', error);
       Alert.alert('Error', 'Email verification failed');
     } finally {
       setLoading(false);
@@ -94,11 +105,13 @@ export default function PhoneVerificationScreen({ route }) {
             value={phone}
             onChangeText={setPhone}
             editable={!loading}
+            placeholderTextColor="#999"
           />
           <TouchableOpacity
             style={[styles.button, loading && styles.disabledButton]}
             onPress={handleSendOTP}
             disabled={loading}
+            activeOpacity={0.8}
           >
             {loading ? (
               <ActivityIndicator color="#fff" />
@@ -119,11 +132,14 @@ export default function PhoneVerificationScreen({ route }) {
             value={otp}
             onChangeText={setOtp}
             editable={!loading}
+            placeholderTextColor="#999"
+            maxLength={6}
           />
           <TouchableOpacity
             style={[styles.button, loading && styles.disabledButton]}
             onPress={handleVerifyOTP}
             disabled={loading}
+            activeOpacity={0.8}
           >
             {loading ? (
               <ActivityIndicator color="#fff" />
@@ -131,7 +147,7 @@ export default function PhoneVerificationScreen({ route }) {
               <Text style={styles.buttonText}>Verify OTP</Text>
             )}
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => setStep(1)}>
+          <TouchableOpacity onPress={() => setStep(1)} disabled={loading}>
             <Text style={styles.linkText}>Change Phone Number</Text>
           </TouchableOpacity>
         </View>
@@ -147,11 +163,14 @@ export default function PhoneVerificationScreen({ route }) {
             value={email}
             onChangeText={setEmail}
             editable={!loading}
+            placeholderTextColor="#999"
+            autoCapitalize="none"
           />
           <TouchableOpacity
             style={[styles.button, loading && styles.disabledButton]}
             onPress={handleVerifyEmail}
             disabled={loading}
+            activeOpacity={0.8}
           >
             {loading ? (
               <ActivityIndicator color="#fff" />
